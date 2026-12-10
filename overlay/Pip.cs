@@ -375,6 +375,7 @@ namespace PocketPet
 
     static class Native
     {
+        [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
         [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
         [StructLayout(LayoutKind.Sequential)]
@@ -580,6 +581,9 @@ namespace PocketPet
         Grid tuck; RotateTransform tuckTurn; bool rolloutCoversBubble, rolloutDown; int rolloutVersion;
         // Room the rolled-out pills take under Pip, so the Spotify pill moves down below them.
         double rowExtra;
+        // Always on top: among always-on-top windows the last one activated wins, so Pip
+        // takes the top back every 2 s (without taking focus) unless his own UI is open.
+        double lastTopmost; bool colorsOpen;
         // Pip's own drag (the system one shows only an outline when Windows is set that way).
         bool dragging, dragMoved; System.Windows.Point dragFrom; double dragLeft, dragTop; Hand dragHand;
         // The text pill faded away when idle: its row folds up so the Spotify pill moves up.
@@ -962,6 +966,8 @@ namespace PocketPet
         void OpenColors()
         {
             var dialog = new ColorsWindow(this, settings);
+            colorsOpen = true;
+            dialog.Closed += delegate { colorsOpen = false; };
             dialog.Show();
         }
 
@@ -1107,6 +1113,13 @@ namespace PocketPet
 
         void Poll()
         {
+            if (Now - lastTopmost > 2 && IsVisible && !dragging && !cardPopup.IsOpen && !colorsOpen && (ContextMenu == null || !ContextMenu.IsOpen))
+            {
+                lastTopmost = Now;
+                var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                // HWND_TOPMOST; SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE | SWP_NOOWNERZORDER
+                if (hwnd != IntPtr.Zero) Native.SetWindowPos(hwnd, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200);
+            }
             if (settingsDirty)
             {
                 settingsDirty = false;

@@ -14,6 +14,7 @@ Why Pip is built the way it is, for anyone reading or changing the code.
   - It draws without the GPU by default, which used less memory; `PIP_RENDER=gpu` switches to GPU drawing.
   - `Pip.cs` must stay C# 5 (the .NET Framework compiler built into Windows) and ASCII only (Windows PowerShell 5.1 reads BOM-less files as ANSI): no `$""`, `?.`, `nameof` or `=>` members, and non-ASCII characters as `\uXXXX` escapes.
 - **Pip drags himself** rather than using the system window drag, because Windows can be set to show only an outline while dragging. The position is saved on release.
+- **Staying on top.** Windows ranks always-on-top windows by which was activated last, so another one (the taskbar, a video player, another tool) could cover Pip. Every 2 s Pip takes the top back, without taking focus. He skips this while his menu, the colours window or the chat pills are open, or while he is being dragged.
 
 ## The pills
 
